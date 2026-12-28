@@ -1,0 +1,15 @@
+# Only reviewed paths belong in the public distribution.
+*
+!/.gitattributes
+!/.gitignore
+!/.githooks/
+!/.githooks/pre-commit
+!/AGENTS.md
+!/LICENSE
+!/README.md
+!/pyproject.toml
+!/src/
+!/src/kairogan/
+!/src/kairogan/__init__.py
+!/tests/
+!/tests/test_claims.py

@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kairogan"
+version = "0.1.0"
+description = "Deterministic checks for financial claims made by people and AI agents"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/LesterALeong/Kairogan"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kairogan"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src/kairogan/__init__.py", "tests/test_claims.py", "README.md", "LICENSE", "pyproject.toml"]

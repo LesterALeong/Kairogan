@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+python -B - <<'PY'
+"""Check the entire proposed tree, including files forced past .gitignore."""
+import subprocess
+
+allowed = {
+    b".gitattributes", b".gitignore", b".githooks/pre-commit", b"AGENTS.md",
+    b"LICENSE", b"README.md", b"pyproject.toml", b"src/kairogan/__init__.py",
+    b"tests/test_claims.py",
+}
+entries = subprocess.check_output(["git", "ls-files", "--stage", "-z"])
+for entry in entries.split(b"\0"):
+    if not entry:
+        continue
+    info, path = entry.split(b"\t", 1)
+    mode, oid, stage = info.split()
+    if path not in allowed or mode not in {b"100644", b"100755"} or stage != b"0":
+        raise SystemExit("Unreviewed path or non-regular file in index. Commit stopped.")
+    if int(subprocess.check_output(["git", "cat-file", "-s", oid])) > 65536:
+        raise SystemExit("Oversized file. Commit stopped.")
+    data = subprocess.check_output(["git", "cat-file", "blob", oid])
+    if b"\0" in data:
+        raise SystemExit("Unexpected binary or oversized file. Commit stopped.")
+    data.decode("utf-8")
+PY
