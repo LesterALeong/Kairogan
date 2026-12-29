@@ -7,7 +7,10 @@ import subprocess
 allowed = {
     b".gitattributes", b".gitignore", b".githooks/pre-commit", b"AGENTS.md",
     b"LICENSE", b"README.md", b"pyproject.toml", b"src/kairogan/__init__.py",
-    b"tests/test_claims.py",
+    b"src/kairogan/__main__.py", b"src/kairogan/claims.py",
+    b"src/kairogan/ledger.py", b"src/kairogan/synthetic.py",
+    b"tests/test_claims.py", b"tests/test_portfolio.py",
+    b"examples/verification.ipynb", b".github/workflows/test.yml",
 }
 entries = subprocess.check_output(["git", "ls-files", "--stage", "-z"])
 for entry in entries.split(b"\0"):

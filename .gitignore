@@ -11,5 +11,15 @@
 !/src/
 !/src/kairogan/
 !/src/kairogan/__init__.py
+!/src/kairogan/__main__.py
+!/src/kairogan/claims.py
+!/src/kairogan/ledger.py
+!/src/kairogan/synthetic.py
 !/tests/
 !/tests/test_claims.py
+!/tests/test_portfolio.py
+!/examples/
+!/examples/verification.ipynb
+!/.github/
+!/.github/workflows/
+!/.github/workflows/test.yml
