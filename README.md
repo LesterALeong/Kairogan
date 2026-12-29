@@ -112,8 +112,9 @@ A model-quality benchmark would also need held-out claims and model outputs.
 
 ## Reviewer development benchmark
 
-Run `python -m kairogan.evaluation` to compare the rules parser, the structured
-control and a parser that always abstains on 120 invented claims. Add `--json`
+Run `python -m kairogan.evaluation` to compare the raw and expanded rules
+parsers, the structured control and a parser that always abstains on 120
+invented claims. Add `--json`
 for the per-metric scores and errors. Rules and saved AI extractions use
 the same prose and delegate calculations to the existing verifier. The
 structured control receives the independently labeled assertion directly.

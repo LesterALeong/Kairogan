@@ -24,6 +24,12 @@ accounting engine checks gain, time-weighted return, benchmark return and
 excess return. A second implementation computes gold values from session
 profit and loss, independently of the verifier.
 
+Replay accepts the development grammar and a finite set of full-period
+sentence forms with approved opening or closing phrases. It checks that the
+extracted spans match that form. Other wording abstains. This gives the
+development harness a clear input contract and limits what it can measure
+about broader prose.
+
 An invented account begins with $400, receives $100 and closes at $495. A
 claim that it gained $95 is contradicted. The investment lost $5. A claim
 that it lost $5 requires the opening and closing citations.
@@ -69,21 +75,25 @@ rows invalidate the join. Malformed extractions count as errors.
 | Reviewer | True claims approved | False claims caught | Correct abstentions | False approvals |
 | --- | ---: | ---: | ---: | ---: |
 | Rules parser | 29/40 | 29/40 | 32/40 | 0/80 |
+| Rules with approved opening and closing phrases | 40/40 | 40/40 | 40/40 | 0/80 |
 | Structured control | 40/40 | 40/40 | 40/40 | 0/80 |
 | Always abstain | 0/40 | 0/40 | 0/40 | 0/80 |
 
 The rules parser missed 11 contradicted claims and reported unrecognized
 wording in all 30 of its errors. It caught 8 of 10 excess-return
 contradictions and 7 of 10 for each other metric. Several misses have simple
-introductory or trailing phrases that a deterministic parser could handle.
-The 11 misses measure room to improve on
-these templates. They provide no estimate of how much recall an LLM adds.
+introductory or trailing phrases. The expanded rules recover every miss
+on these templates. This leaves zero incremental contradiction recall for an
+AI reviewer to demonstrate on the current development set. The next design
+needs broader language with verifiable period scope and a capable rules
+baseline.
 The structured control confirms agreement with the synthetic reference once
 the assertion is identified.
 
 The `--json` report includes the input and gold digests, per-metric confusion
 matrices, and each mismatch by case ID. A replay adds paired wins, losses,
-intervals and cost. Local timings vary between runs. All experiment data
+intervals and cost against both deterministic parsers. Local timings vary
+between runs. All experiment data
 here was invented. The held-out evaluation and provider selection are pending.
 
 ## Development and held-out protocol

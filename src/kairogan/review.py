@@ -128,8 +128,10 @@ _CUES = {
     },
 }
 _OTHER_PERIOD = re.compile(
-    r"\b(?:last|previous|prior|first|second|next|this)\s+"
-    r"(?:day|week|month|quarter|year|session)\b|\bannualized\b",
+    r"\b(?:last|previous|prior|first|second|next|this|opening|closing|current|initial|final)\s+"
+    r"(?:day|week|month|quarter|year|session)\b|"
+    r"\b(?:since|until|as of|inception|to date|today|yesterday|tomorrow|annualized|"
+    r"daily|weekly|monthly|quarterly|yearly|intraday|YTD|MTD|QTD)\b",
     re.I,
 )
 _NON_ATOMIC = re.compile(
@@ -187,30 +189,62 @@ def interpretation_issue(prompt: ParserInput) -> str | None:
     matches = list(_NUMBERS.finditer(text))
     if _NON_ATOMIC.search(text) or len(matches) != 1:
         return "unrecognized"
-    return "missing_unit" if _literal_unit(text, matches[0].span()) is None else None
+    start, stop = matches[0].span()
+    surrounding = text[:start] + text[stop:]
+    if "." in surrounding.rstrip().removesuffix("."):
+        return "unrecognized"
+    if re.search(r"[+\-−]\s*(?:\$|USD\s+)\s*$", text[:start], re.I):
+        return "unrecognized"
+    return "missing_unit" if _literal_unit(text, (start, stop)) is None else None
 
 
-def rules(prompt: ParserInput) -> Extraction:
-    """Interpret full matches from a deliberately finite sentence grammar."""
-    text = prompt.sentence
+_LEADING = (
+    "over the full period ",
+    "across the whole period ",
+    "measured after external flows ",
+)
+_TRAILING = (" over the full period", " according to the report")
+
+
+def _match_carrier(text: str, *, wrapped: bool) -> tuple[str, re.Match] | None:
+    start, stop = 0, len(text)
+    if wrapped:
+        lower = text.lower()
+        start = next(
+            (len(prefix) for prefix in _LEADING if lower.startswith(prefix)), 0
+        )
+        end = lower.removesuffix(".")
+        for suffix in _TRAILING:
+            if end.endswith(suffix):
+                stop = len(end) - len(suffix)
+                break
+    for metric, pattern in _PATTERNS:
+        match = pattern.fullmatch(text, start, stop)
+        if match is not None:
+            return metric, match
+    return None
+
+
+def rules(prompt: ParserInput, *, wrapped: bool = False) -> Extraction:
+    """Interpret full matches from the raw grammar or its known full-period carriers."""
     if issue := interpretation_issue(prompt):
         return Extraction(prompt.period_id, reason=issue)
-    for metric, pattern in _PATTERNS:
-        match = pattern.fullmatch(text)
-        if match is not None:
-            amount = match.span("amount")
-            unit = _literal_unit(text, amount)
-            if unit is None:
-                return Extraction(prompt.period_id, reason="missing_unit")
-            return Extraction(
-                prompt.period_id,
-                metric,
-                amount,
-                match.span("cue"),
-                _CUES[metric][match["cue"].lower()],
-                unit,
-                "full",
-            )
+    matched = _match_carrier(prompt.sentence, wrapped=wrapped)
+    if matched is not None:
+        metric, match = matched
+        amount = match.span("amount")
+        unit = _literal_unit(prompt.sentence, amount)
+        if unit is None:
+            return Extraction(prompt.period_id, reason="missing_unit")
+        return Extraction(
+            prompt.period_id,
+            metric,
+            amount,
+            match.span("cue"),
+            _CUES[metric][match["cue"].lower()],
+            unit,
+            "full",
+        )
     return Extraction(prompt.period_id, reason="unrecognized")
 
 
@@ -281,6 +315,12 @@ def normalize(
     if issue := interpretation_issue(prompt):
         return None, issue
     if _NUMBERS.search(text).span() != result.amount_span:
+        return None, "invalid_extraction"
+    parsed = _match_carrier(text, wrapped=True)
+    if parsed is None:
+        return None, "unrecognized"
+    metric, match = parsed
+    if metric != result.metric or match.span("cue") != result.metric_span:
         return None, "invalid_extraction"
     unit = _literal_unit(text, result.amount_span)
     if unit is None or unit != result.unit:

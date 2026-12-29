@@ -164,7 +164,11 @@ def replay(cases: tuple[Case, ...], rows: list[dict]) -> dict[str, Prediction]:
 
 
 def _arm(
-    cases: tuple[Case, ...], *, structured: bool = False, broken: bool = False
+    cases: tuple[Case, ...],
+    *,
+    structured: bool = False,
+    broken: bool = False,
+    wrapped: bool = False,
 ) -> dict[str, Prediction]:
     results = {}
     for case in cases:
@@ -180,7 +184,7 @@ def _arm(
         elif broken:
             result = Judgment("insufficient", reason="unrecognized")
         else:
-            result = judge(case.packet, rules(case.packet.prompt))
+            result = judge(case.packet, rules(case.packet.prompt, wrapped=wrapped))
         duration = (perf_counter_ns() - start) / 1_000_000
         results[case.packet.case_id] = Prediction(result, latency_ms=duration)
     return results
@@ -319,6 +323,7 @@ def evaluate(
     indexed = _unique_cases(cases)
     arms = {
         "rules": _arm(cases),
+        "normalized_rules": _arm(cases, wrapped=True),
         "structured": _arm(cases, structured=True),
         "broken": _arm(cases, broken=True),
     }
@@ -366,6 +371,11 @@ def evaluate(
         "paired_vs_rules": _paired(cases, arms["rules"], challenger)
         if challenger is not None
         else None,
+        "paired_vs_normalized_rules": _paired(
+            cases, arms["normalized_rules"], challenger
+        )
+        if challenger is not None
+        else None,
     }
 
 
@@ -404,13 +414,13 @@ def main() -> int:
             f"{report['cases']} synthetic development cases in {report['families']} families"
         )
         print(
-            "arm           true approvals  false catches  correct abstentions  false approvals"
+            "arm                true approvals  false catches  correct abstentions  false approvals"
         )
         for name, result in report["arms"].items():
             scores = result["correct"]
             totals = result["denominators"]
             print(
-                f"{name:13} {scores['supported']:>3}/{totals['supported']:<3}        "
+                f"{name:18} {scores['supported']:>3}/{totals['supported']:<3}        "
                 f"{scores['contradicted']:>3}/{totals['contradicted']:<3}        "
                 f"{scores['insufficient']:>3}/{totals['insufficient']:<3}                "
                 f"{result['false_approvals']:>3}"

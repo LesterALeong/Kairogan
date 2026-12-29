@@ -119,12 +119,33 @@ class ReviewTests(unittest.TestCase):
         extraction = rules(original.prompt)
         for suffix, reason in (
             (" last month.", "wrong_scope"),
+            (" since inception.", "wrong_scope"),
+            (" as of today.", "wrong_scope"),
+            (" during the initial month.", "wrong_scope"),
+            (" from the prior calendar cycle.", "unrecognized"),
             (" and earned $1.", "unrecognized"),
+            (". It was also volatile.", "unrecognized"),
         ):
             p = packet(original.prompt.sentence.rstrip(".") + suffix)
             self.assertEqual(
                 judge(p, extraction), Judgment("insufficient", reason=reason)
             )
+
+    def test_replayed_literal_cannot_skip_a_sign_before_currency(self):
+        for text in ("The portfolio lost -$5.", "The portfolio lost ($5)."):
+            p = packet(text)
+            offset = text.index("5")
+            extraction = replace(
+                rules(packet().prompt), amount_span=(offset, offset + 1)
+            )
+            self.assertEqual(
+                judge(p, extraction), Judgment("insufficient", reason="unrecognized")
+            )
+
+    def test_wrapped_grammar_enables_only_known_full_period_forms(self):
+        p = packet("Over the full period the portfolio lost $5.")
+        self.assertEqual(judge(p, rules(p.prompt)).reason, "unrecognized")
+        self.assertEqual(judge(p, rules(p.prompt, wrapped=True)).status, "supported")
 
     def test_reviewer_cannot_supply_new_citations(self):
         original = packet()
@@ -256,6 +277,14 @@ class EvaluationTests(unittest.TestCase):
             },
         )
         self.assertEqual(report["arms"]["rules"]["false_approvals"], 0)
+        self.assertEqual(
+            report["arms"]["normalized_rules"]["correct"],
+            {
+                "contradicted": 40,
+                "insufficient": 40,
+                "supported": 40,
+            },
+        )
         self.assertGreater(report["rules_missed_contradictions"], 0)
 
     def test_false_approval_counts_even_when_claim_is_malformed(self):
