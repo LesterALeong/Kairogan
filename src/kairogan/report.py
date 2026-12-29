@@ -139,13 +139,20 @@ _ATTACHED_UNIT = re.compile(
 )
 
 
+def _after_amount(text: str) -> str:
+    for index, char in enumerate(text):
+        if not char.isspace() and not unicodedata.category(char).startswith("P"):
+            return text[index:]
+    return ""
+
+
 def candidates(text: str) -> tuple[Candidate, ...]:
     """Read full literal tokens and preserve original row-relative offsets."""
     found = []
     for match in _AMOUNT.finditer(text):
         start, end = match.span()
         prefix = text[:start].rstrip(" \t)]}:/")
-        remaining = text[end:].lstrip(" \t([{:/")
+        remaining = _after_amount(text[end:])
         previous = prefix.rstrip()[-1:]
         following = re.sub(r"^\s*(?:in\s+)?", "", remaining, count=1, flags=re.I)[:1]
         adjacent_currency = any(
@@ -205,6 +212,14 @@ def binding_issue(packet: ReportPacket) -> str | None:
         set(ids)
     ):
         return "invalid_row_binding"
+    if type(packet.admitted) is not tuple or any(
+        type(entry) is not SourceBinding
+        or type(entry.row_id) is not str
+        or type(entry.fingerprint) is not str
+        or not re.fullmatch(r"[0-9a-f]{64}", entry.fingerprint)
+        for entry in packet.admitted
+    ):
+        return "invalid_row_binding"
     admitted = [entry.row_id for entry in packet.admitted]
     if len(admitted) != len(set(admitted)) or not set(admitted).issubset(ids):
         return "invalid_row_binding"
@@ -239,6 +254,14 @@ def assess(packet: ReportPacket, proposal: Proposal) -> Judgment:
         return Judgment("insufficient", reason="report_scope_mismatch")
     if bind_source(row) not in packet.admitted:
         return Judgment("insufficient", reason="unattested_row")
+    if (
+        sum(
+            other.scope == packet.request and bind_source(other) in packet.admitted
+            for other in packet.rows
+        )
+        > 1
+    ):
+        return Judgment("insufficient", reason="ambiguous_evidence")
     if _ROW_SCOPE_RISK.search(row.text):
         return Judgment("insufficient", reason="report_scope_mismatch")
     candidate = next(
@@ -294,7 +317,7 @@ _CONTEXT_RISK = re.compile(
 )
 _ROW_SCOPE_RISK = re.compile(
     r"\b(?:prior|previous|preceding|earlier|last|first|initial|final|next)[\s\-–—]+"
-    r"(?:day|week|month|quarter|year|period|session)\b"
+    r"(?:day|week|month|quarter|year|period|session|close|valuation|snapshot|reporting date)\b"
     r"|\b(?:day|week|month|quarter|year|period|session)\s+before\b"
     r"|\b(?:midmonth|yesterday|today|inception|since|year to date|month to date)\b",
     re.I,

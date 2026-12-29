@@ -112,6 +112,10 @@ class EvidenceTests(unittest.TestCase):
             ("$25.00", " (CAD)", ""),
             ("25 dollars", " / CAD", ""),
             ("$25", " zar", ""),
+            ("$25", "; CAD", ""),
+            ("$25", ". CAD", ""),
+            ("$25", " - CAD", ""),
+            ("$25", " ) CAD", ""),
         ):
             with self.subTest(token=token, suffix=suffix, prefix=prefix):
                 lead = "Investment gain was " + prefix
@@ -259,6 +263,8 @@ class EvidenceTests(unittest.TestCase):
             "In the last-session",
             "For the week before",
             "In the preceding week",
+            "At the prior close",
+            "At the previous valuation",
         ):
             text = phrase + ", investment gain was $25."
             row = replace(case.packet.rows[0], text=text)
@@ -293,6 +299,29 @@ class EvidenceTests(unittest.TestCase):
             self.assertEqual(
                 replay((replace(case, packet=p),), [entry])[p.case_id].result.reason,
                 "unattested_row",
+            )
+
+    def test_replay_cannot_choose_between_two_admitted_rows(self):
+        case = example()
+        competing = Row("also-current", case.packet.request, "Investment gain was $35.")
+        p = replace(
+            case.packet,
+            rows=(*case.packet.rows, competing),
+            admitted=(*case.packet.admitted, bind_source(competing)),
+        )
+        span = candidates(competing.text)[0]
+        for proposal in (
+            case.proposal,
+            Proposal(competing.row_id, span.start, span.end, 1),
+        ):
+            entry = {
+                "case_id": p.case_id,
+                "packet_digest": packet_digest(p),
+                "proposal": asdict(proposal),
+            }
+            result = replay((replace(case, packet=p),), [entry])[p.case_id].result
+            self.assertEqual(
+                result, Judgment("insufficient", reason="ambiguous_evidence")
             )
 
     def test_replay_packet_binding_and_complete_join(self):

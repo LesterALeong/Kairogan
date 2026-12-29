@@ -65,7 +65,8 @@ token usage or inference cost.
   actual status and both dated endpoints against the original row and ledger
   scope. Require a fixture author's binding to the exact original row ID,
   text, and scope. Keep the binding outside the reviewer input and require a
-  new review if the source changes.
+  new review if the source changes. More than one admitted row for the
+  requested scope blocks a verdict.
 - Select the complete literal span for the requested metric. Derive the
   amount and units from that source text using exact rational arithmetic.
 - Match the independently labeled row, offsets, polarity, financial verdict,
@@ -79,9 +80,9 @@ The accounting result is provisional. A row can carry current-period metadata
 while its prose refers to a different period. The benchmark evaluates that
 semantic error against independently authored labels. The scope gate
 establishes fixture provenance and prevents switches between rows or ledgers.
-This path is for offline development evaluation. The second development
-edition adds source bindings. Re-export inputs before creating replays for
-this edition.
+This path is for offline development evaluation. The third development
+edition requires a unique admitted row for a verdict. Re-export inputs
+before creating replays for this edition.
 
 The JSON report includes a digest of the parser input manifest, the gold
 labels and the benchmark source files. It reports confusion counts and usage

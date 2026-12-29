@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kairogan"
-version = "0.4.1"
+version = "0.4.2"
 description = "Deterministic checks for financial claims made by people and AI agents"
 readme = "README.md"
 requires-python = ">=3.10"
