@@ -31,6 +31,7 @@ jobs:
           python -B -m unittest discover -s tests -v
           python -B -m kairogan
           python -B -m kairogan.evaluation
+          python -B -m kairogan.report_benchmark
       - name: Install notebook test dependencies
         if: matrix.python == '3.12'
         run: python -m pip install nbclient ipykernel

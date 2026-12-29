@@ -17,6 +17,11 @@ allowed = {
     b"src/kairogan/evaluation.py",
     b"tests/test_evaluation.py",
     b"docs/development-benchmark.md",
+    b"src/kairogan/report.py",
+    b"src/kairogan/report_cases.py",
+    b"src/kairogan/report_benchmark.py",
+    b"tests/test_report_benchmark.py",
+    b"docs/report-benchmark.md",
 }
 entries = subprocess.check_output(["git", "ls-files", "--stage", "-z"])
 for entry in entries.split(b"\0"):

@@ -30,3 +30,8 @@
 !/tests/test_evaluation.py
 !/docs/
 !/docs/development-benchmark.md
+!/src/kairogan/report.py
+!/src/kairogan/report_cases.py
+!/src/kairogan/report_benchmark.py
+!/tests/test_report_benchmark.py
+!/docs/report-benchmark.md

@@ -121,6 +121,15 @@ structured control receives the independently labeled assertion directly.
 Independent labels check both the interpretation and verdict.
 See the [development protocol and results](docs/development-benchmark.md).
 
+## Report evidence benchmark
+
+Run `python -m kairogan.report_benchmark` to evaluate source selection on
+synthetic multi-sentence reports. Each proposed amount must match its original
+row and exact offsets. The runner compares the scoped selection with the
+labeled evidence and checks the financial claim against the bound ledger.
+The [protocol and replay guide](docs/report-benchmark.md) describes the
+development corpus, metrics and limits of this offline test.
+
 ## Roadmap
 
 1. Reconcile synthetic portfolio records and make each claim traceable to its inputs (v0.2).
