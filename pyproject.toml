@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kairogan"
-version = "0.2.0"
+version = "0.3.0"
 description = "Deterministic checks for financial claims made by people and AI agents"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -28,6 +28,12 @@ only-include = [
     "tests/test_claims.py",
     "tests/test_portfolio.py",
     "examples/verification.ipynb",
+    "src/kairogan/review.py",
+    "src/kairogan/reference.py",
+    "src/kairogan/development.py",
+    "src/kairogan/evaluation.py",
+    "tests/test_evaluation.py",
+    "docs/development-benchmark.md",
     "README.md",
     "LICENSE",
     "pyproject.toml",

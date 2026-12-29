@@ -110,6 +110,16 @@ missing or invented citations, a missing mark, a statement discrepancy, and
 a missing benchmark level. These cases test the deterministic verifier.
 A model-quality benchmark would also need held-out claims and model outputs.
 
+## Reviewer development benchmark
+
+Run `python -m kairogan.evaluation` to compare the rules parser, the structured
+control and a parser that always abstains on 120 invented claims. Add `--json`
+for the per-metric scores and errors. Rules and saved AI extractions use
+the same prose and delegate calculations to the existing verifier. The
+structured control receives the independently labeled assertion directly.
+Independent labels check both the interpretation and verdict.
+See the [development protocol and results](docs/development-benchmark.md).
+
 ## Roadmap
 
 1. Reconcile synthetic portfolio records and make each claim traceable to its inputs (v0.2).

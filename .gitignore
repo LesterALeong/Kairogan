@@ -23,3 +23,10 @@
 !/.github/
 !/.github/workflows/
 !/.github/workflows/test.yml
+!/src/kairogan/review.py
+!/src/kairogan/reference.py
+!/src/kairogan/development.py
+!/src/kairogan/evaluation.py
+!/tests/test_evaluation.py
+!/docs/
+!/docs/development-benchmark.md
