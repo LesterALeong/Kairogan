@@ -6,7 +6,7 @@ from fractions import Fraction
 from random import Random
 
 from .ledger import Opening, Session, Trade
-from .report import Proposal, ReportCase, ReportPacket, Row, Scope
+from .report import Proposal, ReportCase, ReportPacket, Row, Scope, bind_source
 from .review import Claim, Judgment
 
 _METRICS = ("gain", "twr", "benchmark_return", "excess_return")
@@ -168,6 +168,12 @@ def development_reports() -> tuple[ReportCase, ...]:
                     opening,
                     (session,),
                     citations,
+                    tuple(
+                        bind_source(row)
+                        for row in rows
+                        if row.scope == scope
+                        and (variant != "unanswerable" or style_number != 2)
+                    ),
                 )
                 cases.append(ReportCase(packet, proposal, gold))
     rng.shuffle(cases)

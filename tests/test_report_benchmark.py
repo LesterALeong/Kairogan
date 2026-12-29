@@ -13,6 +13,7 @@ from kairogan.report import (
     Row,
     Scope,
     assess,
+    bind_source,
     candidates,
     report_rules,
 )
@@ -61,6 +62,7 @@ def example():
             ),
         ),
         ("start", "end"),
+        (bind_source(row),),
     )
     expected = candidates(row.text)[1]
     proposal = Proposal("current", expected.start, expected.end, 1)
@@ -106,11 +108,19 @@ class EvidenceTests(unittest.TestCase):
             ("$25", " in £", ""),
             ("25 dollars", " €", ""),
             ("25 dollars", "", "-$ "),
+            ("$25", " [CAD]", ""),
+            ("$25.00", " (CAD)", ""),
+            ("25 dollars", " / CAD", ""),
+            ("$25", " zar", ""),
         ):
             with self.subTest(token=token, suffix=suffix, prefix=prefix):
                 lead = "Investment gain was " + prefix
                 row = replace(case.packet.rows[0], text=lead + token + suffix + ".")
-                p = replace(case.packet, rows=(row, case.packet.rows[1]))
+                p = replace(
+                    case.packet,
+                    rows=(row, case.packet.rows[1]),
+                    admitted=(bind_source(row),),
+                )
                 entry = {
                     "case_id": p.case_id,
                     "packet_digest": packet_digest(p),
@@ -232,7 +242,7 @@ class EvidenceTests(unittest.TestCase):
         forged = replace(case.proposal, direction=-1)
         self.assertEqual(assess(p, forged).reason, "unsupported_direction")
         row = replace(p.rows[0], text="Investment loss was $25.")
-        p = replace(p, rows=(row, p.rows[1]))
+        p = replace(p, rows=(row, p.rows[1]), admitted=(bind_source(row),))
         selected = report_rules(p)
         self.assertEqual(selected.direction, -1)
         self.assertEqual(assess(p, selected).status, "supported")
@@ -244,14 +254,46 @@ class EvidenceTests(unittest.TestCase):
             "In the previous week",
             "In the last session",
             "Yesterday",
+            "For the prior-day",
+            "In the previous-week",
+            "In the last-session",
+            "For the week before",
+            "In the preceding week",
         ):
             text = phrase + ", investment gain was $25."
             row = replace(case.packet.rows[0], text=text)
-            p = replace(case.packet, rows=(row, case.packet.rows[1]))
+            p = replace(
+                case.packet,
+                rows=(row, case.packet.rows[1]),
+                admitted=(bind_source(row),),
+            )
             start = text.index("$")
             proposal = Proposal(row.row_id, start, start + 3, 1)
             self.assertEqual(assess(p, proposal).reason, "report_scope_mismatch")
             self.assertEqual(report_rules(p).reason, "unrecognized_claim")
+
+    def test_changed_text_and_unattested_rows_fail_closed(self):
+        case = example()
+        original = case.packet
+        for changes in (
+            {
+                "rows": (
+                    replace(original.rows[0], text=original.rows[0].text + " Edited."),
+                    original.rows[1],
+                )
+            },
+            {"admitted": ()},
+        ):
+            p = replace(original, **changes)
+            entry = {
+                "case_id": p.case_id,
+                "packet_digest": packet_digest(p),
+                "proposal": asdict(case.proposal),
+            }
+            self.assertEqual(
+                replay((replace(case, packet=p),), [entry])[p.case_id].result.reason,
+                "unattested_row",
+            )
 
     def test_replay_packet_binding_and_complete_join(self):
         case = example()

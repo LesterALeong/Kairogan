@@ -13,7 +13,7 @@ from .report_cases import development_reports
 from .review import Judgment, ParserInput, normalize, rules
 
 
-EDITION = "synthetic-reports-development-v1"
+EDITION = "synthetic-reports-development-v2"
 INSTRUCTIONS = (
     "Read the report rows and select the unique literal amount for the requested "
     "scope and metric. Use the row ID and exact zero-based offsets, including "

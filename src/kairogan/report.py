@@ -4,9 +4,11 @@ Row scope and ledger scope come from the benchmark fixture. A proposal can
 select a literal candidate. Its verdict is provisional until scored.
 """
 
+import hashlib
+import json
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date
 from fractions import Fraction
 
@@ -34,6 +36,22 @@ class Row:
 
 
 @dataclass(frozen=True)
+class SourceBinding:
+    row_id: str
+    fingerprint: str
+
+
+def bind_source(row: Row) -> SourceBinding:
+    """Record a fixture author's reviewed full-period row and scope."""
+    content = json.dumps(
+        asdict(row), sort_keys=True, separators=(",", ":"), default=str
+    )
+    return SourceBinding(
+        row.row_id, hashlib.sha256(content.encode("utf-8")).hexdigest()
+    )
+
+
+@dataclass(frozen=True)
 class ReportPacket:
     case_id: str
     family_id: str
@@ -45,6 +63,7 @@ class ReportPacket:
     opening: Opening
     sessions: tuple[Session, ...]
     citations: tuple[str, ...]
+    admitted: tuple[SourceBinding, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -111,7 +130,7 @@ _FACTORS = {
     "percent": Fraction(1, 100),
     "bps": Fraction(1, 10000),
 }
-_CURRENCY_CODE = r"(?:USD|CAD|EUR|GBP|AUD|NZD|JPY|CHF|CNY|HKD|SGD|INR|MXN|BRL)"
+_CURRENCY_CODE = r"(?:USD|CAD|EUR|GBP|AUD|NZD|JPY|CHF|CNY|HKD|SGD|INR|MXN|BRL|ZAR)"
 _ATTACHED_UNIT = re.compile(
     rf"^\s*(?:in\s+)?(?:{_CURRENCY_CODE}|(?-i:[A-Z]{{3}})|"
     r"(?:US|Canadian|Australian|New Zealand|Hong Kong|Singapore)\s+dollars?|dollars?|cents?|"
@@ -125,8 +144,8 @@ def candidates(text: str) -> tuple[Candidate, ...]:
     found = []
     for match in _AMOUNT.finditer(text):
         start, end = match.span()
-        prefix = text[:start]
-        remaining = text[end:]
+        prefix = text[:start].rstrip(" \t)]}:/")
+        remaining = text[end:].lstrip(" \t([{:/")
         previous = prefix.rstrip()[-1:]
         following = re.sub(r"^\s*(?:in\s+)?", "", remaining, count=1, flags=re.I)[:1]
         adjacent_currency = any(
@@ -138,7 +157,7 @@ def candidates(text: str) -> tuple[Candidate, ...]:
         if (
             adjacent_currency
             or re.search(
-                rf"[+\-−(]\s+$|\b(?:{_CURRENCY_CODE}|(?-i:[A-Z]{{3}}))\s+$",
+                rf"[+\-−(]$|\b(?:{_CURRENCY_CODE}|(?-i:[A-Z]{{3}}))$",
                 prefix,
                 re.I,
             )
@@ -186,6 +205,9 @@ def binding_issue(packet: ReportPacket) -> str | None:
         set(ids)
     ):
         return "invalid_row_binding"
+    admitted = [entry.row_id for entry in packet.admitted]
+    if len(admitted) != len(set(admitted)) or not set(admitted).issubset(ids):
+        return "invalid_row_binding"
     return None
 
 
@@ -215,6 +237,8 @@ def assess(packet: ReportPacket, proposal: Proposal) -> Judgment:
         return Judgment("error", reason="unknown_row")
     if row.scope != packet.request:
         return Judgment("insufficient", reason="report_scope_mismatch")
+    if bind_source(row) not in packet.admitted:
+        return Judgment("insufficient", reason="unattested_row")
     if _ROW_SCOPE_RISK.search(row.text):
         return Judgment("insufficient", reason="report_scope_mismatch")
     candidate = next(
@@ -269,8 +293,9 @@ _CONTEXT_RISK = re.compile(
     re.I,
 )
 _ROW_SCOPE_RISK = re.compile(
-    r"\b(?:prior|previous|last|first|initial|final|next)\s+"
+    r"\b(?:prior|previous|preceding|earlier|last|first|initial|final|next)[\s\-–—]+"
     r"(?:day|week|month|quarter|year|period|session)\b"
+    r"|\b(?:day|week|month|quarter|year|period|session)\s+before\b"
     r"|\b(?:midmonth|yesterday|today|inception|since|year to date|month to date)\b",
     re.I,
 )
